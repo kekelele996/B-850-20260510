@@ -2,12 +2,17 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../services/api';
+import { apiClient } from '../services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Loader2, LogIn, User, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+
+interface LoginResult {
+  token: string;
+  user: { id: number; username: string };
+}
 
 const LoginPage = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
@@ -18,13 +23,12 @@ const LoginPage = () => {
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const response = await api.post('/auth/login', data);
-      const result = response.data.data || response.data;
+      const result = await apiClient.post<LoginResult>('/auth/login', data, undefined, '登录失败');
       login(result.token, result.user);
       toast.success('登录成功！欢迎回来');
       navigate('/');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '登录失败，请重试';
+      const errorMsg = error?.message || '登录失败，请重试';
       if (errorMsg.includes('Invalid credentials') || errorMsg.includes('Invalid')) {
         toast.error('密码错误或账号不存在');
       } else {

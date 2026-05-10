@@ -1,9 +1,13 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import api from '../services/api';
+import { apiClient } from '../services/api';
 
 interface User {
   id: number;
   username: string;
+}
+
+interface MeResult {
+  user: User;
 }
 
 interface AuthContextType {
@@ -27,11 +31,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const storedToken = localStorage.getItem('token');
       if (storedToken) {
         try {
-          // If we had a real /me endpoint that verified token fully, we'd use it here.
-          // For now, we trust the stored state or try to refresh user
-          // But wait, our /me endpoint returns user data decoded from token
-          const response = await api.get('/auth/me');
-          const result = response.data.data || response.data;
+          const result = await apiClient.get<MeResult>('/auth/me', undefined, '身份验证失败');
           setUser(result.user);
           setToken(storedToken);
         } catch (error) {
