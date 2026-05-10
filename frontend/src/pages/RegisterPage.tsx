@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../services/api';
+import { request } from '../services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
@@ -18,17 +18,16 @@ const RegisterPage = () => {
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const response = await api.post('/auth/register', {
-        username: data.username,
-        password: data.password
+      const result = await request<{ token: string; user: any }>({
+        method: 'POST',
+        url: '/auth/register',
+        data: { username: data.username, password: data.password },
       });
-      const result = response.data.data || response.data;
       login(result.token, result.user);
       toast.success('注册成功！已为您自动登录');
       navigate('/');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '注册失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error.message || '注册失败，请重试');
     } finally {
       setLoading(false);
     }

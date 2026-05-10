@@ -18,75 +18,81 @@ class Auth
 
     public function register(): void
     {
-        $data = json_decode(file_get_contents("php://input"), true);
+        Response::controller(function () {
+            $data = json_decode(file_get_contents("php://input"), true);
 
-        if (!isset($data['username']) || !isset($data['password'])) {
-            Response::error('Username and password are required', 400);
-        }
+            if (!isset($data['username']) || !isset($data['password'])) {
+                Response::error('Username and password are required', 400);
+            }
 
-        $existingUser = $this->userModel->findByUsername($data['username']);
-        if ($existingUser) {
-            Response::error('Username already exists', 409);
-        }
+            $existingUser = $this->userModel->findByUsername($data['username']);
+            if ($existingUser) {
+                Response::error('Username already exists', 409);
+            }
 
-        $userId = $this->userModel->create($data);
+            $userId = $this->userModel->create($data);
 
-        $payload = [
-            'data' => [
-                'id' => $userId,
-                'username' => $data['username']
-            ]
-        ];
+            $payload = [
+                'data' => [
+                    'id' => $userId,
+                    'username' => $data['username']
+                ]
+            ];
 
-        $jwt = JWT::encode($payload);
+            $jwt = JWT::encode($payload);
 
-        Response::success([
-            'token' => $jwt,
-            'user' => [
-                'id' => $userId,
-                'username' => $data['username']
-            ]
-        ], 'User registered successfully');
+            return [
+                'token' => $jwt,
+                'user' => [
+                    'id' => $userId,
+                    'username' => $data['username']
+                ]
+            ];
+        }, 'Registration failed', 'User registered successfully');
     }
 
     public function login(): void
     {
-        $data = json_decode(file_get_contents("php://input"), true);
+        Response::controller(function () {
+            $data = json_decode(file_get_contents("php://input"), true);
 
-        if (!isset($data['username']) || !isset($data['password'])) {
-            Response::error('Username and password are required', 400);
-        }
+            if (!isset($data['username']) || !isset($data['password'])) {
+                Response::error('Username and password are required', 400);
+            }
 
-        $user = $this->userModel->findByUsername($data['username']);
-        if (!$user) {
-            Response::error('Invalid credentials', 401);
-        }
+            $user = $this->userModel->findByUsername($data['username']);
+            if (!$user) {
+                Response::error('Invalid credentials', 401);
+            }
 
-        if (!$this->userModel->verifyPassword($user, $data['password'])) {
-            Response::error('Invalid credentials', 401);
-        }
+            if (!$this->userModel->verifyPassword($user, $data['password'])) {
+                Response::error('Invalid credentials', 401);
+            }
 
-        $payload = [
-            'data' => [
-                'id' => $user['id'],
-                'username' => $user['username']
-            ]
-        ];
+            $payload = [
+                'data' => [
+                    'id' => $user['id'],
+                    'username' => $user['username']
+                ]
+            ];
 
-        $jwt = JWT::encode($payload);
+            $jwt = JWT::encode($payload);
 
-        Response::success([
-            'token' => $jwt,
-            'user' => [
-                'id' => $user['id'],
-                'username' => $user['username']
-            ]
-        ], 'Login successful');
+            return [
+                'token' => $jwt,
+                'user' => [
+                    'id' => $user['id'],
+                    'username' => $user['username']
+                ]
+            ];
+        }, 'Login failed', 'Login successful');
     }
 
     public function me(): void
     {
-        $userData = AuthMiddleware::requireAuth();
-        Response::success(['user' => $userData], 'User retrieved successfully');
+        Response::controller(function () {
+            $userData = AuthMiddleware::requireAuth();
+            return ['user' => $userData];
+        }, 'Failed to retrieve user', 'User retrieved successfully');
     }
 }
