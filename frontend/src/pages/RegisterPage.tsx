@@ -2,12 +2,17 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../services/api';
+import { apiClient } from '../services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Loader2, UserPlus, User, Lock, Shield } from 'lucide-react';
 import { toast } from 'sonner';
+
+interface RegisterResult {
+  token: string;
+  user: { id: number; username: string };
+}
 
 const RegisterPage = () => {
   const { register, handleSubmit, watch, formState: { errors } } = useForm();
@@ -18,17 +23,15 @@ const RegisterPage = () => {
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const response = await api.post('/auth/register', {
+      const result = await apiClient.post<RegisterResult>('/auth/register', {
         username: data.username,
         password: data.password
-      });
-      const result = response.data.data || response.data;
+      }, undefined, '注册失败');
       login(result.token, result.user);
       toast.success('注册成功！已为您自动登录');
       navigate('/');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '注册失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error?.message || '注册失败，请重试');
     } finally {
       setLoading(false);
     }
