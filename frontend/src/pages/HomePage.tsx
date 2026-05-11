@@ -28,10 +28,9 @@ const HomePage = () => {
 
   const fetchMessages = async (pageNum: number) => {
     try {
-      const response = await api.get(`/messages?page=${pageNum}`);
-      const result = response.data.data || response.data;
+      const result = await api.get(`/messages?page=${pageNum}`);
       const newMessages = result.data || result;
-      const meta = result.meta || response.data.meta;
+      const meta = result.meta;
       
       if (pageNum === 1) {
         setMessages(newMessages);
@@ -40,9 +39,9 @@ const HomePage = () => {
       }
       
       setHasMore(pageNum < (meta?.last_page || 1));
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to fetch messages', error);
-      toast.error('加载留言失败，请刷新重试');
+      toast.error(error.friendlyMessage);
     } finally {
       setLoading(false);
     }
@@ -60,11 +59,10 @@ const HomePage = () => {
       await api.post('/messages', { content: data.content });
       reset();
       setPage(1);
-      fetchMessages(1); // Reload list to see new message
+      fetchMessages(1);
       toast.success('留言发布成功！');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '发布失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error.friendlyMessage);
     } finally {
       setPosting(false);
     }
@@ -76,8 +74,7 @@ const HomePage = () => {
       setMessages(messages.filter(m => m.id !== id));
       toast.success('留言已删除');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '删除失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error.friendlyMessage);
     }
   };
 

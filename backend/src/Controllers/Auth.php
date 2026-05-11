@@ -5,9 +5,8 @@ namespace App\Controllers;
 use App\Models\User;
 use App\Middleware\AuthMiddleware;
 use App\Utils\JWT;
-use App\Utils\Response;
 
-class Auth
+class Auth extends Controller
 {
     private User $userModel;
 
@@ -16,17 +15,17 @@ class Auth
         $this->userModel = new User();
     }
 
-    public function register(): void
+    public function register()
     {
-        $data = json_decode(file_get_contents("php://input"), true);
+        $data = $this->getInput();
 
         if (!isset($data['username']) || !isset($data['password'])) {
-            Response::error('Username and password are required', 400);
+            $this->fail('Username and password are required', 400);
         }
 
         $existingUser = $this->userModel->findByUsername($data['username']);
         if ($existingUser) {
-            Response::error('Username already exists', 409);
+            $this->fail('Username already exists', 409);
         }
 
         $userId = $this->userModel->create($data);
@@ -40,7 +39,7 @@ class Auth
 
         $jwt = JWT::encode($payload);
 
-        Response::success([
+        return $this->ok([
             'token' => $jwt,
             'user' => [
                 'id' => $userId,
@@ -49,21 +48,21 @@ class Auth
         ], 'User registered successfully');
     }
 
-    public function login(): void
+    public function login()
     {
-        $data = json_decode(file_get_contents("php://input"), true);
+        $data = $this->getInput();
 
         if (!isset($data['username']) || !isset($data['password'])) {
-            Response::error('Username and password are required', 400);
+            $this->fail('Username and password are required', 400);
         }
 
         $user = $this->userModel->findByUsername($data['username']);
         if (!$user) {
-            Response::error('Invalid credentials', 401);
+            $this->fail('Invalid credentials', 401);
         }
 
         if (!$this->userModel->verifyPassword($user, $data['password'])) {
-            Response::error('Invalid credentials', 401);
+            $this->fail('Invalid credentials', 401);
         }
 
         $payload = [
@@ -75,7 +74,7 @@ class Auth
 
         $jwt = JWT::encode($payload);
 
-        Response::success([
+        return $this->ok([
             'token' => $jwt,
             'user' => [
                 'id' => $user['id'],
@@ -84,9 +83,9 @@ class Auth
         ], 'Login successful');
     }
 
-    public function me(): void
+    public function me()
     {
         $userData = AuthMiddleware::requireAuth();
-        Response::success(['user' => $userData], 'User retrieved successfully');
+        return $this->ok(['user' => $userData], 'User retrieved successfully');
     }
 }

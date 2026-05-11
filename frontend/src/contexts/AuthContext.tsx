@@ -27,11 +27,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const storedToken = localStorage.getItem('token');
       if (storedToken) {
         try {
-          // If we had a real /me endpoint that verified token fully, we'd use it here.
-          // For now, we trust the stored state or try to refresh user
-          // But wait, our /me endpoint returns user data decoded from token
-          const response = await api.get('/auth/me');
-          const result = response.data.data || response.data;
+          const result = await api.get('/auth/me');
           setUser(result.user);
           setToken(storedToken);
         } catch (error) {

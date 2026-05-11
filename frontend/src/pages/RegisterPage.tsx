@@ -18,17 +18,15 @@ const RegisterPage = () => {
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const response = await api.post('/auth/register', {
+      const result = await api.post('/auth/register', {
         username: data.username,
         password: data.password
       });
-      const result = response.data.data || response.data;
       login(result.token, result.user);
       toast.success('注册成功！已为您自动登录');
       navigate('/');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '注册失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error.friendlyMessage);
     } finally {
       setLoading(false);
     }
