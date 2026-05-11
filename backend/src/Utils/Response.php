@@ -12,13 +12,13 @@ class Response
         exit;
     }
 
-    public static function success($data = null, string $message = 'Success'): void
+    public static function success($data = null, string $message = 'Success', int $statusCode = 200): void
     {
         self::json([
             'success' => true,
             'message' => $message,
             'data' => $data
-        ]);
+        ], $statusCode);
     }
 
     public static function error(string $message, int $statusCode = 400, $errors = null): void
@@ -32,5 +32,15 @@ class Response
             $response['details'] = $errors;
         }
         self::json($response, $statusCode);
+    }
+
+    public static function controller(callable $handler, string $errorMessage = 'Operation failed', string $successMessage = 'Success', int $successCode = 200): void
+    {
+        try {
+            $data = $handler();
+            self::success($data, $successMessage, $successCode);
+        } catch (\Throwable $e) {
+            self::error($errorMessage . ': ' . $e->getMessage(), 500);
+        }
     }
 }

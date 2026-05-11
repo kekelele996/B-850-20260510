@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../services/api';
+import { request } from '../services/api';
 import MessageCard from '../components/MessageCard';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,10 +28,9 @@ const HomePage = () => {
 
   const fetchMessages = async (pageNum: number) => {
     try {
-      const response = await api.get(`/messages?page=${pageNum}`);
-      const result = response.data.data || response.data;
+      const result = await request<any>({ method: 'GET', url: `/messages?page=${pageNum}` });
       const newMessages = result.data || result;
-      const meta = result.meta || response.data.meta;
+      const meta = result.meta;
       
       if (pageNum === 1) {
         setMessages(newMessages);
@@ -40,9 +39,9 @@ const HomePage = () => {
       }
       
       setHasMore(pageNum < (meta?.last_page || 1));
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to fetch messages', error);
-      toast.error('加载留言失败，请刷新重试');
+      toast.error(error.message || '加载留言失败，请刷新重试');
     } finally {
       setLoading(false);
     }
@@ -57,14 +56,13 @@ const HomePage = () => {
 
     setPosting(true);
     try {
-      await api.post('/messages', { content: data.content });
+      await request({ method: 'POST', url: '/messages', data: { content: data.content } });
       reset();
       setPage(1);
-      fetchMessages(1); // Reload list to see new message
+      fetchMessages(1);
       toast.success('留言发布成功！');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '发布失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error.message || '发布失败，请重试');
     } finally {
       setPosting(false);
     }
@@ -72,12 +70,11 @@ const HomePage = () => {
 
   const handleDeleteMessage = async (id: number) => {
     try {
-      await api.delete(`/messages/${id}`);
+      await request({ method: 'DELETE', url: `/messages/${id}` });
       setMessages(messages.filter(m => m.id !== id));
       toast.success('留言已删除');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '删除失败，请重试';
-      toast.error(errorMsg);
+      toast.error(error.message || '删除失败，请重试');
     }
   };
 
