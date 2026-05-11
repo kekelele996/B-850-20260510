@@ -18,13 +18,12 @@ const LoginPage = () => {
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const response = await api.post('/auth/login', data);
-      const result = response.data.data || response.data;
+      const result = await api.post('/auth/login', data);
       login(result.token, result.user);
       toast.success('登录成功！欢迎回来');
       navigate('/');
     } catch (error: any) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || '登录失败，请重试';
+      const errorMsg = error.friendlyMessage;
       if (errorMsg.includes('Invalid credentials') || errorMsg.includes('Invalid')) {
         toast.error('密码错误或账号不存在');
       } else {

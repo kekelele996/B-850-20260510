@@ -57,19 +57,23 @@ $method = $_SERVER['REQUEST_METHOD'];
 $auth = new Auth();
 $messages = new Messages();
 
-// Routes
+function dispatch($controller, string $method, array $params = []): void
+{
+    $controller->call($method, $params);
+}
+
 if ($method === 'POST' && $uri === '/api/auth/register') {
-    $auth->register();
+    dispatch($auth, 'register');
 } elseif ($method === 'POST' && $uri === '/api/auth/login') {
-    $auth->login();
+    dispatch($auth, 'login');
 } elseif ($method === 'GET' && $uri === '/api/auth/me') {
-    $auth->me();
+    dispatch($auth, 'me');
 } elseif ($method === 'GET' && $uri === '/api/messages') {
-    $messages->index();
+    dispatch($messages, 'index');
 } elseif ($method === 'POST' && $uri === '/api/messages') {
-    $messages->store();
+    dispatch($messages, 'store');
 } elseif ($method === 'DELETE' && preg_match('/^\/api\/messages\/(\d+)$/', $uri, $matches)) {
-    $messages->delete((int) $matches[1]);
+    dispatch($messages, 'delete', [(int) $matches[1]]);
 } else {
     Response::error('API Endpoint Not Found', 404);
 }

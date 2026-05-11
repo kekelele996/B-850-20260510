@@ -4,9 +4,8 @@ namespace App\Controllers;
 
 use App\Models\Message;
 use App\Middleware\AuthMiddleware;
-use App\Utils\Response;
 
-class Messages
+class Messages extends Controller
 {
     private Message $messageModel;
 
@@ -15,62 +14,52 @@ class Messages
         $this->messageModel = new Message();
     }
 
-    public function index(): void
+    public function index()
     {
-        try {
-            $page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
-            $limit = 10;
+        $page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
+        $limit = 10;
 
-            $result = $this->messageModel->getAll($page, $limit);
-            Response::success($result, 'Messages retrieved successfully');
-        } catch (\Exception $e) {
-            Response::error('Failed to fetch messages: ' . $e->getMessage(), 500);
-        }
+        $result = $this->messageModel->getAll($page, $limit);
+        return $this->ok($result, 'Messages retrieved successfully');
     }
 
-    public function store(): void
+    public function store()
     {
         $user = AuthMiddleware::requireAuth();
-        $data = json_decode(file_get_contents("php://input"), true);
+        $data = $this->getInput();
 
         if (!isset($data['content']) || empty(trim($data['content']))) {
-            Response::error('Content is required', 400);
+            $this->fail('Content is required', 400);
         }
 
         if (strlen($data['content']) > 500) {
-            Response::error('Content too long (max 500 characters)', 400);
+            $this->fail('Content too long (max 500 characters)', 400);
         }
 
-        try {
-            $messageId = $this->messageModel->create([
-                'content' => trim($data['content']),
-                'user_id' => $user['id']
-            ]);
+        $messageId = $this->messageModel->create([
+            'content' => trim($data['content']),
+            'user_id' => $user['id']
+        ]);
 
-            Response::success([
-                'message_id' => $messageId
-            ], 'Message posted successfully', 201);
-        } catch (\Exception $e) {
-            Response::error('Failed to post message: ' . $e->getMessage(), 500);
-        }
+        return $this->ok(
+            ['message_id' => $messageId],
+            'Message posted successfully',
+            201
+        );
     }
 
-    public function delete(int $id): void
+    public function delete(int $id)
     {
         $user = AuthMiddleware::requireAuth();
 
-        try {
-            if (!$this->messageModel->belongsToUser($id, $user['id'])) {
-                Response::error('Unauthorized to delete this message', 403);
-            }
-
-            if (!$this->messageModel->delete($id)) {
-                Response::error('Message not found', 404);
-            }
-
-            Response::success(null, 'Message deleted successfully');
-        } catch (\Exception $e) {
-            Response::error('Failed to delete message: ' . $e->getMessage(), 500);
+        if (!$this->messageModel->belongsToUser($id, $user['id'])) {
+            $this->fail('Unauthorized to delete this message', 403);
         }
+
+        if (!$this->messageModel->delete($id)) {
+            $this->fail('Message not found', 404);
+        }
+
+        return $this->ok(null, 'Message deleted successfully');
     }
 }

@@ -12,13 +12,13 @@ class Response
         exit;
     }
 
-    public static function success($data = null, string $message = 'Success'): void
+    public static function success($data = null, string $message = 'Success', int $statusCode = 200): void
     {
         self::json([
             'success' => true,
             'message' => $message,
             'data' => $data
-        ]);
+        ], $statusCode);
     }
 
     public static function error(string $message, int $statusCode = 400, $errors = null): void
